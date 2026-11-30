@@ -1,0 +1,44 @@
+name: Build Moneylog APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create Android project
+        run: flutter create --org com.moneylog --project-name moneylog --platforms android build_app
+      - name: Add Moneylog code and Android settings
+        run: |
+          cp main.dart build_app/lib/main.dart
+          cp pubspec.yaml build_app/pubspec.yaml
+          cd build_app
+          cat > android/app/src/main/kotlin/com/moneylog/moneylog/MainActivity.kt <<'KT'
+          package com.moneylog.moneylog
+
+          import io.flutter.embedding.android.FlutterFragmentActivity
+
+          class MainActivity : FlutterFragmentActivity()
+          KT
+          sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.USE_BIOMETRIC"/>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="moneylog"/android:label="Moneylog"/' android/app/src/main/AndroidManifest.xml
+          find android/app/src/main/res -name styles.xml -exec sed -i 's#@android:style/Theme\.[A-Za-z.]*NoTitleBar#@style/Theme.AppCompat.DayNight.NoActionBar#g' {} +
+      - name: Build APK
+        run: |
+          cd build_app
+          flutter pub get
+          flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moneylog-APK
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
+￼Enter
