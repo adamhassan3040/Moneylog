@@ -41,4 +41,3 @@ jobs:
         with:
           name: Moneylog-APK
           path: build_app/build/app/outputs/flutter-apk/app-release.apk
-￼Enter
